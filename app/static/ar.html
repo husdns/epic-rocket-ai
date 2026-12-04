@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EPIC ROCKET AI — تحليل لقطات شاشة Rocket</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/ar.css">
+  <script src="/static/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">&#128640;</div>
+    <div>
+      <h1>EPIC ROCKET AI</h1>
+      <p>تحليل يدوي للقطات شاشة لعبة Rocket في Epic Gift · تحليل إحصائي ومحاكاة افتراضية فقط</p>
+    </div>
+  </div>
+  <div class="topbar-pills">
+    <span class="pill">الجولات المخزّنة <strong id="pill-rounds">0</strong></span>
+    <span class="pill">من الصور <strong id="pill-image-rounds">0</strong></span>
+    <span class="pill">أموال افتراضية فقط</span>
+    <a class="pill" href="/" lang="en" dir="ltr">English dashboard</a>
+  </div>
+</header>
+
+<div class="banner info" role="note">
+  <span class="icon">i</span>
+  <span>
+    تُقرأ الأرقام من لقطات الشاشة آلياً (OCR) ثم <strong>تراجعها أنت</strong> قبل الحفظ. كل نتيجة مستخرجة من صورة تُحفظ
+    بحالة <strong>غير موثّقة (UNVERIFIED)</strong>، ولا يُحفظ شيء إلا بعد تأكيدك. تُعالَج الصور في الذاكرة ولا تُخزَّن،
+    ولا يُستخرج منها سوى المضاعف ورقم الجولة والوقت. <strong>النتائج السابقة لا تضمن نتيجة الجولة التالية ولا تتنبأ بها
+    بشكل موثوق</strong>؛ لا مراهنات حقيقية ولا عمليات محفظة ولا إجراءات في Telegram.
+  </span>
+</div>
+
+<main class="ar-main">
+
+  <!-- ============ 1. upload ============ -->
+  <section class="card" aria-labelledby="up-title">
+    <div class="card-head">
+      <h2 id="up-title"><span class="step">١</span> رفع لقطات الشاشة</h2>
+      <span class="status-tag" id="ocr-status">…</span>
+    </div>
+    <label class="dropzone" id="dropzone" for="file-input">
+      <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" multiple class="visually-hidden">
+      <span class="dz-icon" aria-hidden="true">&#128444;</span>
+      <span><strong>اختر لقطات الشاشة</strong> أو اسحبها وأفلتها هنا</span>
+      <span class="hint">PNG أو JPEG أو WEBP · حتى ١٠ صور · ١٠ ميغابايت للصورة · ٤٠ ميغابايت للمجموع</span>
+    </label>
+    <p class="hint" style="margin:10px 0 0">رتّب اللقطات <strong>من الأقدم إلى الأحدث</strong> باستخدام الأسهم قبل التحليل، فترتيبها يحدد ترتيب الجولات.</p>
+    <div class="previews" id="previews"></div>
+    <div class="btn-row" style="margin-top:12px;max-width:560px">
+      <button type="button" class="primary" id="btn-analyze" disabled>تحليل الصور</button>
+      <button type="button" id="btn-manual">إدخال يدوي بدون صور</button>
+      <button type="button" id="btn-clear" disabled>مسح الكل</button>
+    </div>
+    <p class="hint" id="analyze-progress" style="margin:8px 0 0"></p>
+  </section>
+
+  <!-- ============ 2. review ============ -->
+  <section class="card hidden" id="review-card" aria-labelledby="rev-title">
+    <div class="card-head">
+      <h2 id="rev-title"><span class="step">٢</span> مراجعة الجولات المستخرجة</h2>
+      <span class="muted small" id="engine-name"></span>
+    </div>
+
+    <div class="review-controls">
+      <fieldset class="field order-field" id="order-field">
+        <legend>ترتيب الجولات داخل كل لقطة <span class="req">(مطلوب)</span></legend>
+        <p class="hint" style="margin:0 0 6px">تُعرض الجولات حسب ترتيب القراءة في الصورة: من الأعلى إلى الأسفل ثم من اليسار إلى اليمين. أخبرنا ماذا يعني هذا الترتيب في اللعبة:</p>
+        <label class="radio"><input type="radio" name="order" value="oldest"> الأقدم أولاً (الأحدث في النهاية)</label>
+        <label class="radio"><input type="radio" name="order" value="newest"> الأحدث أولاً (الأقدم في النهاية)</label>
+        <label class="radio"><input type="checkbox" id="images-ordered"> اللقطات مرتبة من الأقدم إلى الأحدث</label>
+      </fieldset>
+      <div class="field">
+        <label for="tz">المنطقة الزمنية للأوقات الظاهرة في اللقطات</label>
+        <select id="tz"></select>
+        <span class="hint">تُحوَّل الأوقات إلى UTC بهذه المنطقة. لا يُخزَّن وقت دون تاريخ.</span>
+      </div>
+      <div class="field">
+        <label for="batch-date">تاريخ الجولات التي يظهر لها وقت فقط (اختياري)</label>
+        <input type="date" id="batch-date">
+        <button type="button" id="btn-apply-date" style="margin-top:6px">تطبيق على الصفوف التي فيها وقت دون تاريخ</button>
+        <span class="hint">أدخله فقط إذا كنت تعرف التاريخ؛ لن يُخمَّن أي تاريخ.</span>
+      </div>
+    </div>
+
+    <div class="chips" id="review-summary" aria-live="polite"></div>
+    <ul class="batch-issues" id="batch-issues"></ul>
+
+    <div class="review-grid">
+      <div class="table-wrap review-table-wrap">
+        <table class="review-table">
+          <thead>
+            <tr>
+              <th scope="col"># / اللقطة</th>
+              <th scope="col">تضمين</th>
+              <th scope="col">المضاعف النهائي</th>
+              <th scope="col">رقم الجولة</th>
+              <th scope="col">التاريخ والوقت</th>
+              <th scope="col">المقروء آلياً</th>
+              <th scope="col">الحالة والملاحظات</th>
+              <th scope="col">تم التحقق</th>
+              <th scope="col"><span class="visually-hidden">إجراءات</span></th>
+            </tr>
+          </thead>
+          <tbody id="review-body"></tbody>
+        </table>
+        <p class="muted small empty-note hidden" id="review-empty">لا توجد صفوف. أضف جولة يدوياً أو ارفع لقطات شاشة.</p>
+      </div>
+      <aside class="preview-panel" aria-label="معاينة اللقطة">
+        <div class="preview-head"><strong id="preview-title">المعاينة</strong><span class="hint">انقر صفاً لإظهار موضع الرقم</span></div>
+        <div class="preview-stage" id="preview-stage"><span class="muted small">لا توجد صورة.</span></div>
+      </aside>
+    </div>
+
+    <div class="btn-row" style="margin-top:12px;max-width:720px">
+      <button type="button" id="btn-add-row">+ إضافة جولة يدوياً</button>
+      <button type="button" id="btn-check">التحقق من البيانات</button>
+      <button type="button" class="primary" id="btn-confirm" disabled>تأكيد وحفظ</button>
+    </div>
+    <p class="hint" style="margin:8px 0 0">
+      ترتيب الجدول من <strong>الأقدم (أعلى)</strong> إلى <strong>الأحدث (أسفل)</strong> وهو الترتيب الذي تُحفظ به الجولات؛ استخدم ▲▼ لتعديله.
+      الأرقام المشكوك فيها مميّزة باللون. صحّح القيمة أو اختر أحد الاقتراحات، أو ضع علامة «تم التحقق» بعد مقارنتها بالصورة.
+      الصفوف بلا مضاعف لا يمكن حفظها. التكرارات تُكتشف برقم الجولة، وبتطابق تسلسل القيم مع اللقطة السابقة أو مع آخر الجولات المخزّنة.
+    </p>
+  </section>
+
+  <!-- ============ 3. report ============ -->
+  <section class="card" aria-labelledby="rep-title">
+    <div class="card-head">
+      <h2 id="rep-title"><span class="step">٣</span> تقرير التحليل</h2>
+      <div class="filters">
+        <div class="field"><label for="rep-source">البيانات</label>
+          <select id="rep-source">
+            <option value="">كل الجولات المخزّنة</option>
+            <option value="image">من الصور فقط</option>
+            <option value="manual">إدخال يدوي فقط</option>
+            <option value="csv">استيراد CSV فقط</option>
+            <option value="feed">التغذية المعتمدة فقط</option>
+            <option value="synthetic">بيانات اصطناعية فقط</option>
+          </select></div>
+        <div class="field"><label for="rep-threshold">عتبة السلاسل (×)</label>
+          <input type="number" id="rep-threshold" value="2" min="1.01" max="1000" step="0.01"></div>
+      </div>
+    </div>
+    <div id="rep-empty" class="muted small hidden">لا توجد جولات بعد. أكّد جولات من لقطات الشاشة أو أدخلها يدوياً.</div>
+    <div id="rep-body">
+      <div class="banner warn hidden" id="rep-synth" role="note" style="margin:0 0 12px"><span class="icon">!</span>
+        <span>تتضمن البيانات جولات <strong>اصطناعية</strong> للتجربة وليست نتائج حقيقية.</span></div>
+      <section class="kpis" id="rep-kpis" aria-label="ملخص إحصائي"></section>
+      <div class="grid-2" style="margin-top:16px">
+        <div>
+          <h3 class="chart-title">توزيع المضاعفات (عدد الجولات في كل فئة)</h3>
+          <div class="chart-box"><canvas id="ch-hist" role="img" aria-label="مخطط توزيع المضاعفات"></canvas></div>
+          <details class="table-view"><summary>عرض كجدول</summary><div class="table-wrap" id="tbl-hist"></div></details>
+        </div>
+        <div>
+          <h3 class="chart-title">نسبة الجولات التي بلغت كل مضاعف (تاريخياً، مع فاصل ثقة ٩٥٪)</h3>
+          <div class="chart-box"><canvas id="ch-targets" role="img" aria-label="مخطط احتمالات بلوغ المضاعفات"></canvas></div>
+          <details class="table-view"><summary>عرض كجدول</summary><div class="table-wrap" id="tbl-targets"></div></details>
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <h3 class="chart-title">آخر الجولات بالترتيب (مقياس لوغاريتمي)</h3>
+        <div class="chart-box"><canvas id="ch-recent" role="img" aria-label="مخطط آخر الجولات"></canvas></div>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div><h3 class="chart-title">السلاسل والتكرار</h3><div class="kv" id="rep-streaks"></div></div>
+        <div><h3 class="chart-title">هل للجولات السابقة تأثير؟</h3><div class="kv" id="rep-dependence"></div>
+          <p class="small muted" id="rep-dependence-text"></p></div>
+      </div>
+      <p class="hint" id="rep-sources" style="margin-top:12px"></p>
+    </div>
+  </section>
+
+  <!-- ============ 4. estimate ============ -->
+  <section class="card" aria-labelledby="est-title">
+    <div class="card-head">
+      <h2 id="est-title"><span class="step">٤</span> التقدير الإحصائي للجولة التالية</h2>
+      <span class="status-tag tag-warn">تقدير احتمالي، وليس تنبؤاً</span>
+    </div>
+    <div id="est-empty" class="muted small hidden"></div>
+    <div id="est-body">
+      <section class="kpis" id="est-kpis" aria-label="التقدير"></section>
+      <div class="grid-2" style="margin-top:16px">
+        <div>
+          <h3 class="chart-title">الاحتمال المقدّر لبلوغ كل مضاعف في الجولة التالية</h3>
+          <div class="chart-box"><canvas id="ch-est" role="img" aria-label="مخطط الاحتمالات المقدّرة"></canvas></div>
+          <details class="table-view"><summary>عرض كجدول</summary><div class="table-wrap" id="tbl-est"></div></details>
+        </div>
+        <div>
+          <h3 class="chart-title">كيف حُسب التقدير ومدى الثقة فيه</h3>
+          <div class="kv" id="est-meta"></div>
+          <p class="small" id="est-verdict"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. history ============ -->
+  <section class="card" aria-labelledby="hist-title">
+    <div class="card-head">
+      <h2 id="hist-title"><span class="step">٥</span> السجل التاريخي</h2>
+      <div class="filters"><div class="field"><label for="hist-source">المصدر</label>
+        <select id="hist-source">
+          <option value="">الكل</option><option value="image">صور</option><option value="manual">يدوي</option>
+          <option value="csv">CSV</option><option value="feed">تغذية معتمدة</option><option value="synthetic">اصطناعي</option>
+        </select></div></div>
+    </div>
+    <div class="table-wrap" id="hist-table"></div>
+    <div class="btn-row" style="margin-top:10px;max-width:300px"><button type="button" id="btn-more">تحميل المزيد</button></div>
+  </section>
+
+  <!-- ============ 6. limitations ============ -->
+  <section class="card" aria-labelledby="lim-title">
+    <div class="card-head"><h2 id="lim-title">حدود التحليل ومستوى الثقة</h2></div>
+    <ul class="assumptions" id="limitations">
+      <li><strong>القراءة الآلية قد تخطئ.</strong> لهذا تُراجَع كل قيمة قبل الحفظ، وتُعلَّم القيم المشكوك فيها ولا يُخمَّن أي رقم أو تاريخ أو رقم جولة غير ظاهر.</li>
+      <li><strong>النتائج المأخوذة من الصور غير موثّقة.</strong> لقطة الشاشة لا تثبت مصدر النتيجة ولا سلامتها؛ لا تُعتبر النتيجة موثّقة إلا إذا جاءت من تغذية معتمدة من المشغّل بتوقيع صحيح.</li>
+      <li><strong>الترددات التاريخية ليست احتمالات مستقبلية مضمونة.</strong> في لعبة عادلة تكون الجولات مستقلة، فلا تحمل الجولات السابقة معلومات عن الجولة التالية.</li>
+      <li><strong>حجم العيّنة مهم.</strong> مع عدد قليل من الجولات تكون فواصل الثقة واسعة، والمضاعفات الكبيرة النادرة تجعل المتوسط غير مستقر.</li>
+      <li><strong>الترتيب مهم لتحليل السلاسل.</strong> إذا كان ترتيب الجولات خاطئاً أو حُفظت جولات قديمة بعد جولات أحدث، تتأثر نتائج السلاسل واختبار الاستقلال.</li>
+      <li><strong>أموال افتراضية فقط.</strong> لا تُنفَّذ أي مراهنة ولا عملية محفظة ولا إجراء في Telegram.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>EPIC ROCKET AI · تحليل إحصائي ومحاكاة افتراضية فقط · لا شيء هنا تنبؤ مؤكد أو وعد بالربح.</footer>
+<div id="toast" aria-live="polite"></div>
+<script src="/static/ar.js"></script>
+</body>
+</html>

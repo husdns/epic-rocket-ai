@@ -1,0 +1,14 @@
+fastapi>=0.110
+# FastAPI >=0.160 imports opentelemetry-api; 1.46 changed get_logger() and breaks every request
+opentelemetry-api<1.46
+uvicorn>=0.27
+pydantic>=2.5
+# Log In with Telegram: ID-token (JWT) signature verification against Telegram's JWKS (RS256/ES256/EdDSA)
+PyJWT[crypto]>=2.8
+# Screenshot import: image decoding (Pillow) and OCR (RapidOCR on ONNX Runtime; models ship in the wheel,
+# no system binary needed). Without rapidocr the rest of the app works and screenshots can be typed in manually.
+Pillow>=10.0
+rapidocr-onnxruntime>=1.2.3
+# test dependencies
+pytest>=8.0
+httpx>=0.27

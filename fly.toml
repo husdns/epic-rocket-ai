@@ -1,0 +1,32 @@
+# Fly.io:  fly launch --copy-config --no-deploy   (pick your own app name and region)
+#          fly volumes create epic_data --size 1
+#          fly secrets set EPIC_ACCESS_USER=you EPIC_ACCESS_PASSWORD='a-long-password'
+#          fly deploy
+app = "epic-rocket-ai"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[[mounts]]
+  source = "epic_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/healthz"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1

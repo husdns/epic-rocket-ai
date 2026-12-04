@@ -1,0 +1,15 @@
+# Render Blueprint (free plan): Dashboard > New > Blueprint > choose this repository.
+# Free instances sleep after 15 minutes without traffic and have no persistent disk: the SQLite
+# database is temporary. For permanent data use plan: starter and add:
+#   disk: {name: epic-data, mountPath: /data, sizeGB: 1}
+services:
+  - type: web
+    name: epic-rocket-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: EPIC_ACCESS_USER
+        sync: false          # asked for when the Blueprint is created
+      - key: EPIC_ACCESS_PASSWORD
+        sync: false          # at least 12 characters; stored as a Render secret, never in this file
