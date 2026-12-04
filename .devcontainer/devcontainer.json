@@ -1,0 +1,13 @@
+{
+  "name": "EPIC ROCKET AI",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -r requirements.txt && CV=$(pip show opencv-python | sed -n 's/^Version: //p') && pip uninstall -y opencv-python && pip install \"opencv-python-headless==${CV}\"",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "EPIC ROCKET AI", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": [".devcontainer/README-codespaces.md"] }
+  }
+}
